@@ -4,19 +4,112 @@ Database Setup Script for PC Recommendation System
 This script creates the MySQL database and tables with sample data
 """
 
-import mysql.connector
-from mysql.connector import Error
+import os
+import sys
+from pathlib import Path
+import mimetypes
+
+try:
+    import mysql.connector
+    from mysql.connector import Error
+except ImportError:
+    print("Missing dependency: mysql-connector-python")
+    print("Install dependencies and retry:")
+    print("  python3 -m pip install -r requirements.txt")
+    sys.exit(1)
+
+
+IMAGE_EXTENSIONS = (".png", ".jpg", ".jpeg", ".webp", ".avif", ".gif", ".svg")
+
+
+def _resolve_image_path(uploads_dir, image_name):
+    direct_path = uploads_dir / image_name
+    if direct_path.exists() and direct_path.is_file():
+        return direct_path
+
+    stem = Path(image_name).stem
+    for extension in IMAGE_EXTENSIONS:
+        candidate = uploads_dir / f"{stem}{extension}"
+        if candidate.exists() and candidate.is_file():
+            return candidate
+
+    return None
+
+
+def migrate_images_from_uploads(cursor, uploads_dir):
+    if not uploads_dir.exists():
+        return 0, 0
+
+    cursor.execute(
+        """
+        SELECT id, image
+        FROM components
+        WHERE (image_data IS NULL OR OCTET_LENGTH(image_data) = 0)
+          AND image IS NOT NULL
+          AND image <> ''
+        """
+    )
+    rows = cursor.fetchall()
+
+    migrated_count = 0
+    missing_count = 0
+    for component_id, image_name in rows:
+        image_path = _resolve_image_path(uploads_dir, image_name)
+        if image_path is None:
+            missing_count += 1
+            continue
+
+        with open(image_path, "rb") as image_file:
+            image_bytes = image_file.read()
+
+        mime_type, _ = mimetypes.guess_type(image_path.name)
+        mime_type = mime_type or "application/octet-stream"
+
+        cursor.execute(
+            "UPDATE components SET image_data=%s, image_mime=%s WHERE id=%s",
+            (image_bytes, mime_type, component_id),
+        )
+        migrated_count += 1
+
+    return migrated_count, missing_count
 
 def create_database():
     """Create database and tables"""
     try:
-        # Connect to MySQL server without specifying database
-        connection = mysql.connector.connect(
-            host="localhost",
-            user="root",
-            password="jaat",
-            port=3306
-        )
+        db_host = os.getenv("DB_HOST", "localhost")
+        db_port = int(os.getenv("DB_PORT", "3306"))
+        db_admin_user = os.getenv("DB_ADMIN_USER")
+        db_admin_password = os.getenv("DB_ADMIN_PASSWORD", "")
+        app_db_user = os.getenv("APP_DB_USER", "pcapp")
+        app_db_password = os.getenv("APP_DB_PASSWORD", "jaat")
+
+        credential_attempts = []
+        if db_admin_user:
+            credential_attempts.append((db_admin_user, db_admin_password))
+        else:
+            credential_attempts.append(("root", db_admin_password))
+            credential_attempts.append((app_db_user, app_db_password))
+
+        connection = None
+        connected_user = None
+        last_error = None
+        attempted_users = []
+        for candidate_user, candidate_password in credential_attempts:
+            attempted_users.append(candidate_user)
+            try:
+                connection = mysql.connector.connect(
+                    host=db_host,
+                    user=candidate_user,
+                    password=candidate_password,
+                    port=db_port
+                )
+                connected_user = candidate_user
+                break
+            except Error as connect_error:
+                last_error = connect_error
+
+        if connection is None:
+            raise last_error
         
         cursor = connection.cursor()
         
@@ -27,6 +120,18 @@ def create_database():
         
         # Switch to the new database
         cursor.execute("USE pc")
+
+        if connected_user == "root":
+            cursor.execute(
+                f"CREATE USER IF NOT EXISTS '{app_db_user}'@'localhost' IDENTIFIED BY %s",
+                (app_db_password,)
+            )
+            cursor.execute(
+                f"ALTER USER '{app_db_user}'@'localhost' IDENTIFIED BY %s",
+                (app_db_password,)
+            )
+            cursor.execute(f"GRANT ALL PRIVILEGES ON pc.* TO '{app_db_user}'@'localhost'")
+            cursor.execute("FLUSH PRIVILEGES")
         
         # Create users table
         print(" Creating 'users' table...")
@@ -51,10 +156,14 @@ def create_database():
             socket VARCHAR(50),
             price INT NOT NULL,
             image VARCHAR(100),
+            image_data LONGBLOB,
+            image_mime VARCHAR(100),
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         )
         """
         cursor.execute(create_components_table)
+        cursor.execute("ALTER TABLE components ADD COLUMN IF NOT EXISTS image_data LONGBLOB")
+        cursor.execute("ALTER TABLE components ADD COLUMN IF NOT EXISTS image_mime VARCHAR(100)")
         print("Components table created")
         
         # Create cart table
@@ -728,10 +837,11 @@ def create_database():
     ('DeepCool Macube 110 White', 'Case', '', 4000, 'dc_macube_w.svg'),
 ]
         
-        insert_query = "INSERT INTO components (name, category, socket, price, image) VALUES (%s, %s, %s, %s, %s)"
+        insert_query = "INSERT INTO components (name, category, socket, price, image, image_data, image_mime) VALUES (%s, %s, %s, %s, %s, NULL, NULL)"
         cursor.executemany(insert_query, components_data)
         connection.commit()
-        print(f" Inserted {len(components_data)} sample components")
+        inserted_components = len(components_data)
+        print(f" Inserted {inserted_components} sample components")
         
         # Insert sample users
         print(" Inserting sample users...")
@@ -744,6 +854,13 @@ def create_database():
         cursor.executemany(insert_users, users_data)
         connection.commit()
         print(f"Inserted {len(users_data)} sample users")
+
+        uploads_dir = Path(__file__).resolve().parent / "static" / "uploads"
+        migrated_count, missing_count = migrate_images_from_uploads(cursor, uploads_dir)
+        connection.commit()
+        print(f" Migrated {migrated_count} images from static/uploads to database")
+        if missing_count:
+            print(f" {missing_count} image references were not found in static/uploads")
         
         print("\n" + "="*50)
         print("✓ Database setup completed successfully!")
@@ -751,7 +868,9 @@ def create_database():
         print("\n Database Info:")
         print("  Database: pc")
         print("  Tables: users, components, cart, saved_builds")
-        print("  Components: 28 sample items")
+        print(f"  Components: {inserted_components} sample items")
+        print(f"  App User: {app_db_user}")
+        print(f"  Images in DB this run: {migrated_count}")
         print("  Sample Users:")
         print("    - username: john_doe, password: password123")
         print("    - username: jane_smith, password: secure456")
@@ -762,6 +881,15 @@ def create_database():
         
     except Error as e:
         print(f" Error: {e}")
+        if getattr(e, "errno", None) in (1045, 1698):
+            print("\nMySQL authentication failed.")
+            print("Tried users: " + ", ".join(attempted_users))
+            print("Set admin credentials via environment variables and retry:")
+            print("  DB_ADMIN_USER=<mysql_user> DB_ADMIN_PASSWORD=<mysql_password> python3 setup_db.py")
+            print("\nIf your system uses root socket authentication, run once:")
+            print("  sudo mysql -e \"CREATE DATABASE IF NOT EXISTS pc;\"")
+            print("  sudo mysql -e \"CREATE USER IF NOT EXISTS 'pcapp'@'localhost' IDENTIFIED BY 'jaat';\"")
+            print("  sudo mysql -e \"GRANT ALL PRIVILEGES ON pc.* TO 'pcapp'@'localhost'; FLUSH PRIVILEGES;\"")
         return False
     
     return True

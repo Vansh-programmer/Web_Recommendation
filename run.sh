@@ -1,30 +1,25 @@
-#!/bin/bash
+#!/usr/bin/env bash
+set -e
 
-# PC Recommendation System Startup Script
-# This script starts the Flask application with proper MySQL database access
+ROOT_DIR="$(cd "$(dirname "$0")" && pwd)"
+VENV_DIR="$ROOT_DIR/venv"
+PYTHON_BIN="$VENV_DIR/bin/python"
+PIP_BIN="$VENV_DIR/bin/pip"
 
-echo " Starting PC Recommendation System..."
-echo ""
+cd "$ROOT_DIR"
 
-# Navigate to the project directory
-cd /home/vansh/Desktop/PC_Rec/Web-Devlopment-main/Web_Recommendation
-# Check if MySQL is running
-echo " Checking MySQL service..."
-sudo service mysql status > /dev/null 2>&1
+echo "PC Recommendation System bootstrap"
 
-if [ $? -ne 0 ]; then
-    echo "MySQL service not running. Starting MySQL..."
-    sudo service mysql start
-    sleep 2
+echo "[1/4] Creating virtual environment (if missing)"
+if [ ! -d "$VENV_DIR" ]; then
+    python3 -m venv "$VENV_DIR"
 fi
 
-echo "✓ MySQL service is running"
-echo ""
+echo "[2/4] Installing Python dependencies"
+"$PIP_BIN" install -r requirements.txt
 
-# Run the Flask app with proper Python environment
-echo " Starting Flask application..."
-echo " Server will be available at http://localhost:5000"
-echo "  Press CTRL+C to stop the server"
-echo ""
+echo "[3/4] Running database setup"
+"$PYTHON_BIN" setup_db.py
 
-sudo /home/vansh/Documents/Web-Devlopment/.venv/bin/python /home/vansh/Documents/Web-Devlopment/Web_Recommendation/app.py
+echo "[4/4] Starting Flask app at http://127.0.0.1:3000"
+"$PYTHON_BIN" app.py
