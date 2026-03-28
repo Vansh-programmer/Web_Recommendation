@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8">
+		<meta name="viewport" content="width=device-width, initial-scale=1">
+		<title>PC Recommendation - Dashboard</title>
+		<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+		<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+		<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+		<style>
+			:root {
+				--bg-dark: #0b0f19;
+				--card-bg: rgba(20, 25, 35, 0.6);
+				--primary: #6366f1;
+				--secondary: #a855f7;
+				--glow: rgba(99, 102, 241, 0.4);
+			}
+			body {
+				font-family: 'Poppins', sans-serif;
+				background-color: var(--bg-dark);
+				color: #f8fafc;
+				background-image: 
+					radial-gradient(circle at 15% 50%, rgba(99, 102, 241, 0.15), transparent 25%),
+					radial-gradient(circle at 85% 30%, rgba(168, 85, 247, 0.15), transparent 25%);
+				background-attachment: fixed;
+				min-height: 100vh;
+				display: flex;
+				flex-direction: column;
+			}
+			.navbar {
+				background: rgba(11, 15, 25, 0.8) !important;
+				backdrop-filter: blur(15px);
+				border-bottom: 1px solid rgba(255,255,255,0.05);
+			}
+			.hero-text {
+				background: -webkit-linear-gradient(135deg, #818cf8, #c084fc);
+				-webkit-background-clip: text;
+				-webkit-text-fill-color: transparent;
+				font-weight: 800;
+			}
+			.card {
+				background: var(--card-bg);
+				backdrop-filter: blur(10px);
+				border: 1px solid rgba(255,255,255,0.05);
+				border-radius: 1rem;
+				transition: transform 0.3s ease, box-shadow 0.3s ease;
+			}
+			.card:hover { box-shadow: 0 10px 30px rgba(0,0,0,0.3); }
+			.form-control, .form-select {
+				background-color: rgba(0, 0, 0, 0.3);
+				border: 1px solid rgba(255,255,255,0.1);
+				color: #fff;
+			}
+			.form-control:focus, .form-select:focus {
+				background-color: rgba(0, 0, 0, 0.5);
+				border-color: var(--primary);
+				box-shadow: 0 0 0 0.25rem var(--glow);
+				color: #fff;
+			}
+			.btn-primary {
+				background: linear-gradient(135deg, var(--primary), var(--secondary));
+				border: none;
+				box-shadow: 0 4px 15px var(--glow);
+				transition: all 0.3s;
+			}
+			.btn-primary:hover {
+				transform: translateY(-2px);
+				box-shadow: 0 6px 20px var(--glow);
+			}
+			.btn-outline-category {
+				background: rgba(255,255,255,0.02);
+				border: 1px solid rgba(255,255,255,0.1);
+				color: #e2e8f0;
+				border-radius: 1rem;
+				transition: all 0.3s;
+				position: relative;
+				overflow: hidden;
+			}
+			.btn-outline-category:hover {
+				background: rgba(99, 102, 241, 0.1);
+				border-color: var(--primary);
+				color: #fff;
+				transform: translateY(-3px);
+				box-shadow: 0 5px 15px var(--glow);
+			}
+			.alert-glass {
+				background: linear-gradient(90deg, rgba(99,102,241,0.1), rgba(168,85,247,0.1));
+				border: 1px solid rgba(255,255,255,0.1);
+				backdrop-filter: blur(10px);
+				color: #fff;
+			}
+		</style>
+	</head>
+	<body>
+		<nav class="navbar navbar-expand-lg navbar-dark sticky-top">
+			<div class="container-fluid py-1">
+				<a class="navbar-brand fw-bold d-flex align-items-center gap-2" href="/">
+					<i class="bi bi-pc-display fs-4 text-primary"></i> ForgePC
+				</a>
+				<button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+					<span class="navbar-toggler-icon"></span>
+				</button>
+				<div class="collapse navbar-collapse" id="navbarNav">
+					<ul class="navbar-nav ms-auto align-items-center gap-3">
+						<li class="nav-item">
+							{% if session.username %}
+								<div class="d-flex align-items-center gap-3">
+									<span class="text-light opacity-75">Welcome, <strong class="text-white">{{ session.username }}</strong></span>
+									<a class="btn btn-sm btn-outline-light rounded-pill px-3" href="/logout">Logout</a>
+								</div>
+							{% else %}
+								<a class="btn btn-sm btn-outline-light rounded-pill px-3 me-2" href="/login">Login</a>
+								<a class="btn btn-sm btn-primary rounded-pill px-3" href="/register">Register</a>
+							{% endif %}
+						</li>
+						<li class="nav-item ms-lg-3 border-start border-secondary ps-lg-3">
+							<a class="nav-link text-warning d-flex align-items-center gap-1" href="/admin/login">
+								<i class="bi bi-gear-fill"></i> Admin
+							</a>
+						</li>
+					</ul>
+				</div>
+			</div>
+		</nav>
+
+		<div class="container mt-5 pt-3 flex-grow-1">
+			<div class="row mb-5 text-center">
+				<div class="col-lg-8 mx-auto">
+					<h1 class="display-3 mb-3 hero-text">Dream It. Build It.</h1>
+					<p class="lead text-secondary fs-4">Design your ultimate rig with our intelligent recommendation engine.</p>
+				</div>
+			</div>
+
+			<div class="row mb-5">
+				<div class="col-lg-6 mx-auto">
+					<div class="card p-2 border-primary border-opacity-25">
+						<div class="card-body p-4">
+							<div class="d-flex align-items-center mb-4 gap-3">
+								<div class="bg-primary bg-opacity-10 p-3 rounded-circle text-primary">
+									<i class="bi bi-lightning-charge-fill fs-3"></i>
+								</div>
+								<div>
+									<h3 class="card-title fw-bold mb-0">Smart Build Generator</h3>
+									<p class="text-secondary mb-0 small">Get a full PC list instantly</p>
+								</div>
+							</div>
+							<form method="POST" action="/recommend">
+								<div class="mb-4">
+									<label for="budget" class="form-label text-light fw-medium">Budget Target (INR)</label>
+									<div class="input-group input-group-lg">
+										<span class="input-group-text bg-dark border-secondary text-secondary">₹</span>
+										<input type="number" class="form-control" id="budget" name="budget" value="50000" required />
+									</div>
+								</div>
+								<div class="mb-4">
+									<label for="usecase" class="form-label text-light fw-medium">Primary Use Case</label>
+									<select class="form-select form-select-lg" id="usecase" name="usecase" required>
+										<option value="gaming" class="text-dark">🎮 High-Performance Gaming</option>
+										<option value="workstation" class="text-dark">💻 Creative Workstation</option>
+										<option value="office" class="text-dark">🏢 General Productivity</option>
+									</select>
+								</div>
+								<button type="submit" class="btn btn-primary btn-lg w-100 fw-bold">Generate Build <i class="bi bi-arrow-right ms-2"></i></button>
+							</form>
+						</div>
+					</div>
+				</div>
+			</div>
+
+			<div class="row mb-5">
+				<div class="col-12 text-center mb-4">
+					<h3 class="fw-bold">Browse Individual Parts</h3>
+					<div class="bg-primary mx-auto rounded" style="width: 50px; height: 3px;"></div>
+				</div>
+				<div class="col-12">
+					<div class="row g-3 justify-content-center">
+						<div class="col-6 col-md-4 col-lg-3"><a href="/components/CPU" class="btn btn-outline-category w-100 py-3 d-flex flex-column align-items-center gap-2"><i class="bi bi-cpu fs-2 text-primary"></i><span class="fw-semibold">Processors</span></a></div>
+						<div class="col-6 col-md-4 col-lg-3"><a href="/components/GPU" class="btn btn-outline-category w-100 py-3 d-flex flex-column align-items-center gap-2"><i class="bi bi-gpu-card fs-2 text-primary"></i><span class="fw-semibold">Graphics</span></a></div>
+						<div class="col-6 col-md-4 col-lg-3"><a href="/components/Motherboard" class="btn btn-outline-category w-100 py-3 d-flex flex-column align-items-center gap-2"><i class="bi bi-motherboard fs-2 text-primary"></i><span class="fw-semibold">Motherboards</span></a></div>
+						<div class="col-6 col-md-4 col-lg-3"><a href="/components/RAM" class="btn btn-outline-category w-100 py-3 d-flex flex-column align-items-center gap-2"><i class="bi bi-memory fs-2 text-primary"></i><span class="fw-semibold">Memory</span></a></div>
+						<div class="col-6 col-md-4 col-lg-3"><a href="/components/Storage" class="btn btn-outline-category w-100 py-3 d-flex flex-column align-items-center gap-2"><i class="bi bi-device-ssd fs-2 text-primary"></i><span class="fw-semibold">Storage</span></a></div>
+						<div class="col-6 col-md-4 col-lg-3"><a href="/components/PSU" class="btn btn-outline-category w-100 py-3 d-flex flex-column align-items-center gap-2"><i class="bi bi-plugin fs-2 text-primary"></i><span class="fw-semibold">Power Supply</span></a></div>
+						<div class="col-6 col-md-4 col-lg-3"><a href="/components/Case" class="btn btn-outline-category w-100 py-3 d-flex flex-column align-items-center gap-2"><i class="bi bi-pc fs-2 text-primary"></i><span class="fw-semibold">Cases</span></a></div>
+					</div>
+				</div>
+			</div>
+
+			<div class="row mb-5">
+				<div class="col-12">
+					<div class="alert alert-glass rounded-4 p-4 d-flex flex-column flex-md-row justify-content-between align-items-center gap-3 shadow-lg">
+						<div class="d-flex align-items-center gap-3">
+							<i class="bi bi-tools fs-1 text-primary"></i>
+							<div>
+								<h5 class="mb-1 fw-bold">Manage Your Configurations</h5>
+								<p class="mb-0 text-light opacity-75 small">Review your current draft or access previously saved rigs.</p>
+							</div>
+						</div>
+						<div class="d-flex gap-2 w-100 w-md-auto">
+							<a href="/cart" class="btn btn-primary px-4 rounded-pill flex-grow-1 flex-md-grow-0"><i class="bi bi-cart3 me-2"></i> Current Build</a>
+							<a href="/saved_builds" class="btn btn-outline-light px-4 rounded-pill flex-grow-1 flex-md-grow-0"><i class="bi bi-bookmark-heart me-2"></i> Saved Rigs</a>
+						</div>
+					</div>
+				</div>
+			</div>
+		</div>
+
+		<footer class="text-secondary text-center py-4 mt-auto" style="background: rgba(0,0,0,0.4);">
+			<p class="mb-0">&copy; 2026 PC Recommendation System. Elevate Your Game.</p>
+		</footer>
+
+		<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+	</body>
+</html>

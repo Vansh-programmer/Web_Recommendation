@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8">
+		<meta name="viewport" content="width=device-width, initial-scale=1">
+		<title>Admin Dashboard</title>
+		<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+		<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+		<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+		<style>
+			:root {
+				--bg-dark: #0f172a;
+				--card-glass: rgba(30, 41, 59, 0.7);
+				--accent: #ef4444; 
+				--accent-hover: #dc2626;
+				--glow: rgba(239, 68, 68, 0.4);
+			}
+			body {
+				font-family: 'Poppins', sans-serif;
+				background-color: var(--bg-dark);
+				color: #f8fafc;
+				background-image: radial-gradient(circle at 10% 20%, rgba(239, 68, 68, 0.1) 0%, transparent 40%);
+				min-height: 100vh;
+				display: flex;
+				flex-direction: column;
+			}
+			.navbar {
+				background: rgba(15, 23, 42, 0.8) !important;
+				backdrop-filter: blur(12px);
+				border-bottom: 1px solid rgba(255,255,255,0.05);
+			}
+			.card {
+				background: var(--card-glass);
+				backdrop-filter: blur(12px);
+				border: 1px solid rgba(255,255,255,0.05);
+				border-radius: 1rem;
+				box-shadow: 0 8px 32px rgba(0,0,0,0.2);
+			}
+			.card-header {
+				border-bottom: 1px solid rgba(255,255,255,0.05);
+				background: rgba(0,0,0,0.2) !important;
+				border-top-left-radius: 1rem !important;
+				border-top-right-radius: 1rem !important;
+			}
+			.form-control {
+				background-color: rgba(0, 0, 0, 0.3);
+				border: 1px solid rgba(255,255,255,0.1);
+				color: #fff;
+			}
+			.form-control:focus {
+				background-color: rgba(0, 0, 0, 0.4);
+				border-color: var(--accent);
+				box-shadow: 0 0 0 0.25rem var(--glow);
+				color: #fff;
+			}
+			.btn-danger {
+				background: linear-gradient(135deg, var(--accent), #991b1b);
+				border: none;
+				box-shadow: 0 4px 15px var(--glow);
+				transition: all 0.3s ease;
+			}
+			.btn-danger:hover {
+				background: linear-gradient(135deg, var(--accent-hover), #7f1d1d);
+				transform: translateY(-2px);
+				box-shadow: 0 6px 20px var(--glow);
+			}
+		</style>
+	</head>
+	<body>
+		<nav class="navbar navbar-expand-lg navbar-dark">
+			<div class="container-fluid">
+				<a class="navbar-brand fw-bold d-flex align-items-center gap-2" href="/admin/components">
+					<i class="bi bi-speedometer2 text-danger"></i> Admin Dashboard
+				</a>
+				<button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+					<span class="navbar-toggler-icon"></span>
+				</button>
+				<div class="collapse navbar-collapse" id="navbarNav">
+					<ul class="navbar-nav ms-auto">
+						<li class="nav-item">
+							<a class="nav-link" href="/admin/components">Manage Components</a>
+						</li>
+						<li class="nav-item">
+							<a class="nav-link text-warning fw-semibold" href="/admin/logout"><i class="bi bi-box-arrow-right"></i> Logout</a>
+						</li>
+					</ul>
+				</div>
+			</div>
+		</nav>
+
+		<div class="container mt-5 flex-grow-1">
+			<div class="row">
+				<div class="col-lg-8 mx-auto">
+					<div class="card border-0 border-top border-danger border-3">
+						<div class="card-header text-white">
+							<h4 class="mb-0 fw-semibold"><i class="bi bi-pc-display-horizontal me-2"></i>Add New Component</h4>
+						</div>
+						<div class="card-body p-4">
+							<form method="POST" enctype="multipart/form-data">
+								<div class="row">
+									<div class="col-md-6 mb-3">
+										<label for="name" class="form-label text-light">Component Name</label>
+										<input type="text" class="form-control" id="name" name="name" placeholder="e.g., Intel Core i9-12900K" required>
+									</div>
+									<div class="col-md-6 mb-3">
+										<label for="category" class="form-label text-light">Category</label>
+										<input type="text" class="form-control" id="category" name="category" placeholder="e.g., CPU" required>
+									</div>
+								</div>
+								<div class="row">
+									<div class="col-md-6 mb-3">
+										<label for="socket" class="form-label text-light">Socket/Compatibility</label>
+										<input type="text" class="form-control" id="socket" name="socket" placeholder="e.g., LGA1700">
+									</div>
+									<div class="col-md-6 mb-3">
+										<label for="price" class="form-label text-light">Price (₹)</label>
+										<input type="number" class="form-control" id="price" name="price" placeholder="0.00" required>
+									</div>
+								</div>
+								<div class="mb-4">
+									<label for="image" class="form-label text-light">Component Image</label>
+									<input type="file" class="form-control" id="image" name="image" required>
+									<small class="text-secondary">Upload a JPG or PNG image</small>
+								</div>
+								<button type="submit" class="btn btn-danger w-100 py-2 fw-bold fs-5">
+									<i class="bi bi-cloud-arrow-up-fill me-2"></i> Publish Component
+								</button>
+							</form>
+						</div>
+					</div>
+				</div>
+			</div>
+		</div>
+
+		<footer class="text-secondary text-center py-4 mt-auto" style="background: rgba(0,0,0,0.4);">
+			<p class="mb-0">&copy; 2026 PC Recommendation System. Admin Panel.</p>
+		</footer>
+
+		<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+	</body>
+</html>
